@@ -213,3 +213,5 @@ select option{color:var(--text);background:var(--bg)}
 .github-source svg{width:20px;height:20px;fill:currentColor;stroke:none}
 
 @media(max-width:620px){.site-footer{grid-template-columns:1fr auto;gap:12px}.footer-links{grid-column:2}.identity-translations{grid-column:1 / -1;grid-row:2}}
+
+.buffer-picker{display:inline-flex;align-items:center;gap:4px;font-size:12px}.buffer-picker input{width:54px;padding:2px;color:var(--text);background:var(--bg);border:0;border-bottom:1px solid var(--line)}#download-size{font-size:12px;color:var(--muted)}

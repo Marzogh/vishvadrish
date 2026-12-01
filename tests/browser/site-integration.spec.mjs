@@ -63,7 +63,7 @@ test('built subdirectory loads Plex, metadata, footer translations and product l
   await expect(page.locator('#identity-name-note')).toBeInViewport();
   await expect(page.locator('#identity-name-note')).toContainText('all-seeing');
   await page.locator('#product').selectOption('jma.himawari9.australia.b13');
-  await expect(page).toHaveURL(/region=australia&product=b13#identity-name-note$/);
+  await expect(page).toHaveURL(/region=australia&product=b13&satellite=himawari9#identity-name-note$/);
   await page.locator('#region').selectOption('full-disc');
   await expect(page.locator('#product')).toHaveValue('jma.himawari9.full-disc.b13');
   await page.reload();
@@ -147,7 +147,7 @@ test('separate-origin article embed retains controls, fullscreen, downloads and 
   await expect(frame.locator('.site-footer')).toBeHidden();
   await expect(frame.locator('.chipsncode-link')).toBeHidden();
   const standalone=frame.locator('#standalone');
-  await expect(standalone).toHaveAttribute('href',`${appURL}/vishvadrish/?region=australia&product=b13`);
+  await expect(standalone).toHaveAttribute('href',`${appURL}/vishvadrish/?region=australia&product=b13&satellite=himawari9`);
   const popupEvent=page.waitForEvent('popup');await standalone.click();const popup=await popupEvent;
   await popup.waitForLoadState();expect(new URL(popup.url()).searchParams.has('embed')).toBe(false);await popup.close();
   await frame.locator('#theme').click();
@@ -164,5 +164,5 @@ test('separate-origin article embed retains controls, fullscreen, downloads and 
   const downloadEvent=page.waitForEvent('download');await frame.locator('#export-file').click();const download=await downloadEvent;
   expect(download.suggestedFilename()).toMatch(/\.png$/);
   await frame.locator('#region').selectOption('full-disc');
-  await expect(standalone).toHaveAttribute('href',`${appURL}/vishvadrish/?region=full-disc&product=b13`);
+  await expect(standalone).toHaveAttribute('href',`${appURL}/vishvadrish/?region=full-disc&product=b13&satellite=himawari9`);
 });

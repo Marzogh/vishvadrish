@@ -1,0 +1,2 @@
+import{test}from'node:test';import assert from'node:assert/strict';import{goesTime}from'../src/providers/catalogue.mjs';
+test('GOES day-of-year timestamps reject impossible values and preserve UTC rollover',()=>{assert.equal(goesTime('20243662350_GOES19-ABI-FD-GEOCOLOR-678x678.jpg'),'2024-12-31T23:50:00.000Z');for(const s of ['20233660000','20260000000','20260012400'])assert.throws(()=>goesTime(s+'_GOES19-ABI-FD-GEOCOLOR-678x678.jpg'));});

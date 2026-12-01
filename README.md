@@ -5,8 +5,8 @@
 ![Viśvadṛś: open-source Earth observation](assets/brand/vishvadrish-readme-header.png)
 
 Explore weather-satellite imagery, watch the clouds change and make your own
-time-lapse videos. Viśvadṛś brings together current Himawari-9 views from JMA
-and historical colour imagery from NICT. Images are retrieved on your device,
+time-lapse videos. Viśvadṛś brings together current Himawari-9, GOES-19 and Meteosat-9 views,
+and historical Himawari colour imagery from NICT. Images are retrieved on your device,
 and videos are created in your browser.
 
 **[Open Viśvadṛś](https://chipsncode.com/vishvadrish/)**
@@ -19,6 +19,8 @@ the viewer locally from this repository.
 | View | Imagery |
 | --- | --- |
 | Full disc | JMA Himawari-9 True Color Reproduction, B13 infrared and B08 water vapour. |
+| GOES-19 | Full-disc GeoColor, all 16 ABI bands and seven additional rendered products from NOAA STAR. Latest 144 observations. |
+| Meteosat-9 | Indian Ocean colour composites, infrared, water vapour and visible imagery from EUMETView, normally at 15-minute intervals over the preceding 24 hours. |
 | Australia | The same three JMA products in a fixed regional view covering mainland Australia and Tasmania. |
 | History | NICT's archived, pre-rendered full-disc colour imagery at 550 × 550 pixels, in ten-minute steps. Requires the History extension. |
 
@@ -138,9 +140,10 @@ the job without offering a partial download.
 - **History selections stay within one UTC date.** Choose up to 144 ten-minute
   slots. Images are limited to 5 MB each and 50 MB per sequence, so a whole day
   may not fit. Historical imagery is colour only, for non-commercial use.
+- **Buffer is configurable.** Choose 10–500 MB for compressed images, with a 100 MB default. The pre-playback size is an estimate sampled from up to three selected images, or an exact total when all are already in memory. Sampling downloads are retained for playback. Actual bytes are checked while buffering. This does not change the separate 50 MB session cache or NICT history acquisition limit.
 - **Exports and playback are bounded.** Export output is capped at 50 MB and
   144 output frames, including held gaps. Decoded playback has a separate
-  256 MB memory limit. Shorten the selection or reduce output size if needed.
+  256 MiB memory limit. Shorten the selection or reduce output size if needed.
 - **Regional geometry is provider-supplied.** Australia's raster covers
   110–155°E and 10–45°S. Exact map projection and pixel conventions remain
   unverified; no coordinate overlays or reprojection are applied.
@@ -242,3 +245,7 @@ credit. Fuller acknowledgements accompany source details, manifests and image
 packages. See [source support](docs/sources.md).
 
 A [Chips’nCode](https://chipsncode.com/) project.
+
+GOES-19 and Meteosat-9 use direct browser access without the History extension. GeoColor and Natural Colour RGB are distinct composites, not equivalents of JMA True Color Reproduction. GOES times come from dated UTC filenames; Meteosat times come from the provider catalogue. Neither is relabelled as JMA scan end. NOAA/NESDIS/STAR and CIRA credit is retained; Meteosat exports identify modified EUMETSAT products with the distribution year.
+
+See [imagery modes](docs/imagery-modes.md) for the additional products and timing differences.

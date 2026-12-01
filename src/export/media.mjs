@@ -1,9 +1,9 @@
 import { zipSync, strToU8 } from '../../vendor/fflate.mjs';
 export const nameFor = frame => frame.productId.replaceAll('.', '-') + frame.observedAt.replace(/[:.]/g, '-');
-export function schedule(entries, fps, gapPolicy) {
+export function schedule(entries, fps, gapPolicy, cadence = 600000) {
   const result = [];
   for (let i = 0; i < entries.length; i++) {
-    const repeats = gapPolicy === 'hold' && entries[i + 1] ? Math.max(1, Math.round((Date.parse(entries[i + 1].frame.observedAt) - Date.parse(entries[i].frame.observedAt)) / 600000)) : 1;
+    const repeats = gapPolicy === 'hold' && entries[i + 1] ? Math.max(1, Math.round((Date.parse(entries[i + 1].frame.observedAt) - Date.parse(entries[i].frame.observedAt)) / cadence)) : 1;
     if (result.length + repeats > 144) throw Error('Held sequence exceeds 144 output frames. Choose skip.');
     for (let n = 0; n < repeats; n++) result.push({ entry: entries[i], timestamp: result.length / fps, duration: 1 / fps });
   }
@@ -11,7 +11,7 @@ export function schedule(entries, fps, gapPolicy) {
 }
 export function manifest(sequence, entries, settings) {
   return { schemaVersion: 1, product: sequence.product, requested: sequence.requested, gaps: sequence.gaps,
-    grid: sequence.grid, settings, timeMeaning: sequence.timeMeaning || 'Observation label is scan end; filename slot is scan start. Pixels are not independently timestamp-verified.',
+    grid: sequence.grid, settings, timeMeaning: sequence.timeMeaning || sequence.product.timeMeaning || 'Observation label is scan end; filename slot is scan start. Pixels are not independently timestamp-verified.',
     frames: entries.map(({ frame, sha256, acquiredAt, width, height }) => ({ ...frame, sha256, acquiredAt, width, height })) };
 }
 export async function render(entry, canvas, timestamps, product) {
@@ -22,9 +22,9 @@ export async function render(entry, canvas, timestamps, product) {
     const scale = Math.min(size / bitmap.width, imageHeight / bitmap.height);
     ctx.drawImage(bitmap, (size - bitmap.width * scale) / 2, (imageHeight - bitmap.height * scale) / 2, bitmap.width * scale, bitmap.height * scale);
     ctx.fillStyle = '#ffffff'; ctx.font = `${Math.max(11, Math.round(size / 50))}px monospace`;
-    if (timestamps) ctx.fillText((product.id.startsWith('nict.') ? 'Provider slot: ' : 'Scan end: ') + entry.frame.observedAt.replace('.000Z', 'Z'), 8, imageHeight + 17);
-    ctx.fillText(`${product.id.startsWith('nict.') ? 'NICT' : 'Himawari-9'} ${product.band.toUpperCase()} | ${product.rights.minimumCredit || 'MSC/JMA'} | scaled`, 8, imageHeight + 34);
-    ctx.fillText(product.id.startsWith('nict.') ? 'himawari8.nict.go.jp | Non-commercial use' : 'www.data.jma.go.jp/mscweb/data/himawari/', 8, imageHeight + 49);
+    if (timestamps) ctx.fillText((product.timeLabel ? product.timeLabel + ': ' : product.id.startsWith('nict.') ? 'Provider slot: ' : 'Scan end: ') + entry.frame.observedAt.replace('.000Z', 'Z'), 8, imageHeight + 17);
+    ctx.fillText(`${product.satellite || (product.id.startsWith('nict.') ? 'NICT' : 'Himawari-9')} ${product.band.toUpperCase()} | ${product.creditLine || product.rights.minimumCredit || 'MSC/JMA'} | scaled`, 8, imageHeight + 34, size - 16);
+    ctx.fillText(product.satelliteId ? (product.satelliteId === 'meteosat9' ? product.rights.acknowledgement : 'cdn.star.nesdis.noaa.gov | scaled') : product.id.startsWith('nict.') ? 'himawari8.nict.go.jp | Non-commercial use' : 'www.data.jma.go.jp/mscweb/data/himawari/', 8, imageHeight + 49, size - 16);
   } finally { bitmap.close(); }
 }
 export const pngBlob = canvas => new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(Error('PNG export failed')), 'image/png'));
@@ -44,7 +44,7 @@ export async function exportMedia(kind, sequence, entries, settings, signal, pro
       await new Promise(resolve => setTimeout(resolve, 0));
     }
     signal.throwIfAborted(); progress('Packaging images…');
-    return { blob: new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }), filename: 'himawari-sequence.zip', metadata };
+    return { blob: new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }), filename: (sequence.product.satelliteId || 'himawari') + '-sequence.zip', metadata };
   }
   const { Output, BufferTarget, WebMOutputFormat, CanvasSource, canEncodeVideo, Quality } = await import('../../vendor/mediabunny.mjs');
   const quality = new Quality({ bitrate: settings.bitrate });
@@ -55,7 +55,7 @@ export async function exportMedia(kind, sequence, entries, settings, signal, pro
   const output = new Output({ format: new WebMOutputFormat(), target });
   const source = new CanvasSource(canvas, { codec, quality }); output.addVideoTrack(source, { frameRate: settings.fps });
   try {
-    await output.start(); const frames = schedule(entries, settings.fps, settings.gapPolicy);
+    await output.start(); const frames = schedule(entries, settings.fps, settings.gapPolicy, sequence.product.expectedIntervalMs);
     for (const [i, frame] of frames.entries()) {
       signal.throwIfAborted(); progress(`Encoding frame ${i + 1}/${frames.length}…`);
       await render(frame.entry, canvas, settings.timestamps, sequence.product); await source.add(frame.timestamp, frame.duration);
@@ -63,6 +63,6 @@ export async function exportMedia(kind, sequence, entries, settings, signal, pro
     }
     signal.throwIfAborted(); source.close(); progress('Finishing WebM…'); await output.finalize(); signal.throwIfAborted();
     if (target.buffer.byteLength > 50000000) throw Error('Video exceeds 50 MB output limit.');
-    return { blob: new Blob([target.buffer], { type: 'video/webm' }), filename: 'himawari.webm', metadata: new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' }) };
+    return { blob: new Blob([target.buffer], { type: 'video/webm' }), filename: (sequence.product.satelliteId || 'himawari') + '.webm', metadata: new Blob([JSON.stringify(record, null, 2)], { type: 'application/json' }) };
   } catch (error) { await output.cancel().catch(() => {}); throw error; }
 }

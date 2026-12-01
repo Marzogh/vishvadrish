@@ -1,3 +1,4 @@
+import { bufferLimit } from '../ui/buffer.mjs';
 import { acquireSelection } from './frames.mjs';
 import { exportMedia } from './media.mjs';
 export function attachExports({ store, selection, currentIndex, stop }) {
@@ -11,6 +12,7 @@ export function attachExports({ store, selection, currentIndex, stop }) {
     disabled.forEach(([element]) => { element.disabled = true; }); $('export-cancel').disabled = false; $('export-cancel').hidden = false;
     const progress = text => { $('export-status').textContent = text; };
     try {
+      store.limitBytes=bufferLimit($('buffer-limit').value);
       const kind = button.dataset.export;
       const settings = { size: Number($('export-size').value), fps: Number($('fps').value), bitrate: Number($('export-quality').value), timestamps: $('export-timestamps').checked, gapPolicy: $('export-gap').value };
       const chosen = kind === 'frame' ? { ...sequence, frames: [sequence.frames[currentIndex()]] } : sequence;

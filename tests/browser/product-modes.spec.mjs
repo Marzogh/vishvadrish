@@ -1,0 +1,10 @@
+import {test,expect} from '@playwright/test';
+import {products} from '../../src/providers/catalogue.mjs';
+import {fixtures} from './fixtures.mjs';
+for(const product of products.filter(p=>p.noaaMode||p.eumetLayer))test(product.name+' '+product.satelliteId,async({page})=>{
+ await fixtures(page);await page.goto('/');const jpeg=await page.evaluate(size=>{const c=document.createElement('canvas');c.width=c.height=size;return c.toDataURL('image/jpeg').split(',')[1]},product.coverage.sourceWidth);
+ await page.route('https://cdn.star.nesdis.noaa.gov/**',r=>r.fulfill({contentType:r.request().url().endsWith('/')?'text/html':'image/jpeg',body:r.request().url().endsWith('/')?['0000','0010'].map(t=>`<a href="2026001${t}_GOES19-ABI-FD-${product.noaaMode||'GEOCOLOR'}-678x678.jpg">frame</a>`).join(''):Buffer.from(jpeg,'base64')}));
+ await page.route('https://view.eumetsat.int/geoserver/**',r=>{const u=new URL(r.request().url()),kind=u.searchParams.get('request')||u.searchParams.get('REQUEST');return r.fulfill({contentType:kind==='GetMap'?'image/jpeg':'text/xml',body:kind==='GetMap'?Buffer.from(jpeg,'base64'):kind==='GetCapabilities'?`<WMS_Capabilities><Layer><Name>${product.eumetLayer||'msg_iodc:rgb_natural'}</Name><Dimension name="time" default="2026-01-01T00:15:00Z"/></Layer></WMS_Capabilities>`:'<Result><Domain>2026-01-01T00:00:00Z,2026-01-01T00:15:00Z</Domain></Result>'})});
+ await page.goto('/?satellite='+product.satelliteId+'&product='+product.band);await expect(page.locator('#product')).toHaveValue(product.id);await expect(page.locator('#image')).toBeVisible();await page.locator('#play').click();await expect(page.locator('#playback-image')).toBeVisible();await page.locator('#play').click();await page.locator('.save summary').click();for(const type of ['frame','video']){await page.locator(`[data-export=${type}]`).click();await expect(page.locator('#export-status')).toHaveText('Ready to download.');}
+ const manifest=await page.locator('#export-manifest').evaluate(async a=>(await fetch(a.href)).json());expect(manifest.product.id).toBe(product.id);
+});
